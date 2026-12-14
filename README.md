@@ -6,6 +6,41 @@ A row of ten analog-needle VU meters for [cliamp](https://cliamp.stream), one pe
 
 ## Install
 
+The repository ships two builds of the same visualizer:
+
+| cliamp | File | Language |
+|--------|------|----------|
+| 3.x | `vu-meter.wasm` | Rust, compiled to WebAssembly |
+| 2.5 | `vu-meter.lua` | Lua |
+
+Both draw the same frames. cliamp 3 does not load Lua plugins, and cliamp 2.5 does not load WebAssembly plugins.
+
+### cliamp 3
+
+```sh
+cliamp plugins install AlexZeitler/cliamp-plugin-vu-meter
+```
+
+The installer shows the SHA-256 and the permissions of `vu-meter.wasm` and asks for your approval. The plugin needs no permissions. Then start cliamp and press `v` to cycle visualizers until `vu-meter` appears, or start it directly:
+
+```sh
+cliamp --visualizer vu-meter
+```
+
+To pin a specific version:
+
+```sh
+cliamp plugins install AlexZeitler/cliamp-plugin-vu-meter@v2.0.0
+```
+
+Remove with:
+
+```sh
+cliamp plugins remove vu-meter
+```
+
+### cliamp 2.5
+
 ```sh
 cliamp plugins install AlexZeitler/cliamp-plugin-vu-meter
 ```
@@ -15,7 +50,7 @@ Then start cliamp and press `v` to cycle visualizers until `vu-meter` appears.
 To pin a specific version:
 
 ```sh
-cliamp plugins install AlexZeitler/cliamp-plugin-vu-meter@v0.1.0
+cliamp plugins install AlexZeitler/cliamp-plugin-vu-meter@v1.0.0
 ```
 
 Remove with:
@@ -26,7 +61,7 @@ cliamp plugins remove vu-meter
 
 ## Tuning
 
-The plugin is a single Lua file. Edit `~/.config/cliamp/plugins/vu-meter.lua` after installing if you want to customize:
+Both builds use the same constants:
 
 | What | Where | Effect |
 |------|-------|--------|
@@ -34,23 +69,38 @@ The plugin is a single Lua file. Edit `~/.config/cliamp/plugins/vu-meter.lua` af
 | Needle area height | `NEEDLE_CELL_H` | Number of braille rows for the needle. Default 3. Increase for a taller meter, decrease for a flatter one. |
 | Meter widths | `METER_WIDTHS` | Candidate cells per meter, widest first. The picker chooses the widest that fits the panel. |
 | Min gap | `MIN_GAP` | Minimum spaces between adjacent meters. Lower to fit wider meters in a narrow panel, raise for clearer separation. |
-| Needle length fraction | `pivotSubY * 0.92` inside `renderNeedleRows` | Fraction of canvas height used as the needle length. |
+| Needle length fraction | `pivotSubY * 0.92` in `renderNeedleRows` (Lua), `pivot_y as f64 * 0.92` in `render_needle_rows` (Rust) | Fraction of canvas height used as the needle length. |
 | Pegged color | `level > 0.92` | Input level at which the needle flips from white to red. |
+
+### cliamp 3
+
+The installed `.wasm` file is compiled. Change the constants in `src/lib.rs`, then build and install your own file. The build needs Rust with the WebAssembly target (`rustup target add wasm32-unknown-unknown`).
+
+```sh
+cliamp plugins build .
+cliamp plugins install ./vu-meter.wasm
+```
+
+### cliamp 2.5
+
+The plugin is a single Lua file. Edit `~/.config/cliamp/plugins/vu-meter.lua` after installing.
 
 ## How it works
 
-cliamp gives Lua visualizer plugins a `bands` table of 10 mono spectrum values (0.0 to 1.0) per frame. `vu-meter` draws one needle per band. Each needle is a single straight line of constant length, pivoting from the bottom center of a small braille canvas. The Bresenham line is rasterized into 2x4 sub-pixel braille cells so the diagonal stays smooth at any swing angle.
+cliamp gives visualizer plugins 10 mono spectrum values (0.0 to 1.0) per frame. `vu-meter` draws one needle per band. Each needle is a single straight line of constant length, pivoting from the bottom center of a small braille canvas. The Bresenham line is rasterized into 2x4 sub-pixel braille cells so the diagonal stays smooth at any swing angle.
 
 The needle length is fixed at roughly the full canvas height, and the maximum swing angle is reduced for narrow meters so the tip just reaches the side wall instead of overshooting and getting clipped. This keeps the visible needle the same length at every angle.
 
 There is no smoothing on the level: the needle follows the raw band value every frame, which keeps it responsive to fast transients.
 
-The visualization is symmetric (each meter sits next to the next) and not stereo: Lua plugins do not have access to separate L/R channels.
+The visualization is symmetric (each meter sits next to the next) and not stereo: the plugins do not have access to separate L/R channels.
+
+The colors are ANSI 16-color codes, so the terminal theme supplies the actual RGB values. The cliamp 3 build returns each frame as text with ANSI escapes rather than as a cell buffer, because the cell buffer sets an explicit background color on every cell. The text keeps the terminal's own background.
 
 ## Requirements
 
-- cliamp with Lua plugin support
-- A terminal with 256-color ANSI support and Unicode braille glyphs (effectively every modern terminal)
+- cliamp 3 for `vu-meter.wasm`, or cliamp 2.5 for `vu-meter.lua`
+- A terminal with ANSI color support and Unicode braille glyphs (effectively every modern terminal)
 
 ## Related plugins
 
