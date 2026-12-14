@@ -30,7 +30,7 @@ cliamp --visualizer vu-meter
 To pin a specific version:
 
 ```sh
-cliamp plugins install AlexZeitler/cliamp-plugin-vu-meter@v2.0.0
+cliamp plugins install AlexZeitler/cliamp-plugin-vu-meter@v2.1.0
 ```
 
 Remove with:
