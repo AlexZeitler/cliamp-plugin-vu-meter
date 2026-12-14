@@ -1,0 +1,9 @@
+{
+  "abi": 1,
+  "id": "vu-meter",
+  "name": "vu-meter",
+  "version": "2.0.0",
+  "description": "Ten analog-needle VU meters, one per spectrum band.",
+  "visualizer": true,
+  "commands": ["ping"]
+}
