@@ -61,20 +61,21 @@ cliamp plugins remove vu-meter
 
 ## Tuning
 
-Both builds use the same constants:
+### cliamp 3
+
+The cliamp 3 build sizes the meters to the panel, see [How it works](#how-it-works). The constants are in `src/lib.rs`:
 
 | What | Where | Effect |
 |------|-------|--------|
-| Max swing angle | `SWING_DEG` | Maximum tilt from vertical at full level. Default 60. Wider meters reach this; narrower meters cap earlier so the tip stays inside the canvas. |
-| Needle area height | `NEEDLE_CELL_H` | Number of braille rows for the needle. Default 3. Increase for a taller meter, decrease for a flatter one. |
-| Meter widths | `METER_WIDTHS` | Candidate cells per meter, widest first. The picker chooses the widest that fits the panel. |
+| Max swing angle | `SWING_DEG` | Maximum tilt from vertical at full level. Default 60. The layout sizes each meter so the tip reaches this angle; meters at the minimum width cap earlier so the tip stays inside the canvas. |
+| Minimum needle height | `MIN_NEEDLE_H` | Fewest braille rows for the needle. Default 3. Panels with fewer lines show nothing. |
+| Grid shapes | `GRIDS` | Meters per row and number of rows the layout tries. Default one row of ten and two rows of five. The shape with the tallest needle wins. |
+| Row gap | `ROW_GAP` | Blank lines between two meter rows. Default 1. |
 | Min gap | `MIN_GAP` | Minimum spaces between adjacent meters. Lower to fit wider meters in a narrow panel, raise for clearer separation. |
-| Needle length fraction | `pivotSubY * 0.92` in `renderNeedleRows` (Lua), `pivot_y as f64 * 0.92` in `render_needle_rows` (Rust) | Fraction of canvas height used as the needle length. |
-| Pegged color | `level > 0.92` | Input level at which the needle flips from white to red. |
+| Needle length fraction | `NEEDLE_FRACTION` | Fraction of canvas height used as the needle length. Default 0.92. |
+| Pegged color | `level > 0.92` in `render_needle_rows` | Input level at which the needle flips from white to red. |
 
-### cliamp 3
-
-The installed `.wasm` file is compiled. Change the constants in `src/lib.rs`, then build and install your own file. The build needs Rust with the WebAssembly target (`rustup target add wasm32-unknown-unknown`).
+The installed `.wasm` file is compiled. Change the constants, then build and install your own file. The build needs Rust with the WebAssembly target (`rustup target add wasm32-unknown-unknown`).
 
 ```sh
 cliamp plugins build .
@@ -83,13 +84,24 @@ cliamp plugins install ./vu-meter.wasm
 
 ### cliamp 2.5
 
-The plugin is a single Lua file. Edit `~/.config/cliamp/plugins/vu-meter.lua` after installing.
+The plugin is a single Lua file. Edit `~/.config/cliamp/plugins/vu-meter.lua` after installing:
+
+| What | Where | Effect |
+|------|-------|--------|
+| Max swing angle | `SWING_DEG` | Maximum tilt from vertical at full level. Default 60. Wider meters reach this; narrower meters cap earlier so the tip stays inside the canvas. |
+| Needle area height | `NEEDLE_CELL_H` | Number of braille rows for the needle. Default 3. Increase for a taller meter, decrease for a flatter one. |
+| Meter widths | `METER_WIDTHS` | Candidate cells per meter, widest first. The picker chooses the widest that fits the panel. |
+| Min gap | `MIN_GAP` | Minimum spaces between adjacent meters. Lower to fit wider meters in a narrow panel, raise for clearer separation. |
+| Needle length fraction | `pivotSubY * 0.92` in `renderNeedleRows` | Fraction of canvas height used as the needle length. |
+| Pegged color | `level > 0.92` | Input level at which the needle flips from white to red. |
 
 ## How it works
 
 cliamp gives visualizer plugins 10 mono spectrum values (0.0 to 1.0) per frame. `vu-meter` draws one needle per band. Each needle is a single straight line of constant length, pivoting from the bottom center of a small braille canvas. The Bresenham line is rasterized into 2x4 sub-pixel braille cells so the diagonal stays smooth at any swing angle.
 
 The needle length is fixed at roughly the full canvas height, and the maximum swing angle is reduced for narrow meters so the tip just reaches the side wall instead of overshooting and getting clipped. This keeps the visible needle the same length at every angle.
+
+The cliamp 3 build scales the meters with the panel. The width of a meter bounds the height of its needle, because the tip has to reach the full swing angle inside the meter. The height of the panel bounds the needle again, and the meter then shrinks to the width that this needle needs. When the panel is high enough, the meters move into two rows of five, which doubles their width and so their height. The block sits centered in both directions. The cliamp 2.5 build always draws one row with a needle of three lines at the top of the panel.
 
 There is no smoothing on the level: the needle follows the raw band value every frame, which keeps it responsive to fast transients.
 
